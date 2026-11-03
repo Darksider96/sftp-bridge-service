@@ -269,3 +269,17 @@ test('applyPhoneOverflowRule: telefone excedente em WHATSAPP sai como os demais'
   const rows = [{ CPF: '1', TELEFONE: '11987654321', WHATSAPP: '21987654322' }];
   assert.deepEqual(applyPhoneOverflowRule(rows, 'exclude'), [{ CPF: '1', TELEFONE: '11987654321' }]);
 });
+
+test('applyPhoneOverflowRule: FONE;DDD2;FONE3;DDD4;FONE5 fica só com FONE (caso real, 2026-11-03)', () => {
+  const rows = [
+    { CPF: '1', FONE: '83987654321', DDD2: '82', FONE3: '987000001', DDD4: '82', FONE5: '997000001', IDADE: '55' },
+    { CPF: '2', FONE: '83987654322', DDD2: '0', FONE3: '0', DDD4: '0', FONE5: '0', IDADE: '57' },
+  ];
+  assert.deepEqual(applyPhoneOverflowRule(rows, 'exclude'), [
+    { CPF: '1', FONE: '83987654321', IDADE: '55' },
+    { CPF: '2', FONE: '83987654322', IDADE: '57' },
+  ]);
+  assert.deepEqual(applyPhoneOverflowRule(rows, 'keep_empty')[0], {
+    CPF: '1', FONE: '83987654321', DDD2: '', FONE3: '', DDD4: '', FONE5: '', IDADE: '55',
+  });
+});

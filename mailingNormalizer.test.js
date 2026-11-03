@@ -79,6 +79,22 @@ test('detectPhonePairs: telefone sem DDD pareado ainda entra na lista (DDD embut
   ]);
 });
 
+test('detectPhonePairs: DDD numerado pela posição da coluna vale para o telefone à direita', () => {
+  // Caso real (2026-11-03): FONE com DDD junto, depois DDD2+FONE3 e DDD4+FONE5.
+  const headers = ['nu-cpf', 'nome ben', 'FONE', 'DDD2', 'FONE3', 'DDD4', 'FONE5', 'nu-nb'];
+  const rows = [
+    { 'nu-cpf': '1', 'nome ben': 'Ana', FONE: '83987654321', DDD2: '82', FONE3: '987000001', DDD4: '82', FONE5: '997000001', 'nu-nb': '2450000000' },
+    { 'nu-cpf': '2', 'nome ben': 'Bia', FONE: '83987654322', DDD2: '0', FONE3: '0', DDD4: '0', FONE5: '0', 'nu-nb': '2450000001' },
+  ];
+  const esperado = [
+    { ddd: null, tel: 'FONE' },
+    { ddd: 'DDD2', tel: 'FONE3' },
+    { ddd: 'DDD4', tel: 'FONE5' },
+  ];
+  assert.deepEqual(detectPhonePairs(headers, 'nu-cpf'), esperado);
+  assert.deepEqual(detectPhonePairs(headers, '', rows), esperado);
+});
+
 test('normalizeMailing: caso simples, um telefone por cliente', () => {
   const rows = [
     { CPF: '11111111111', DDD: '11', Telefone: '999998888' },

@@ -186,6 +186,16 @@ function pairPhonesByName(relevant, isPhoneHeader) {
     else dddWithoutSuffix.push(col);
   }
 
+  // DDD numerado sem telefone de mesmo número: numeração por posição da
+  // coluna, não por telefone (caso real, 2026-11-03: FONE;DDD2;FONE3;DDD4;
+  // FONE5). Esse DDD vale para o telefone logo à direita dele.
+  const telSuffixes = new Set(telCols.map(trailingNumber).filter((n) => n !== null));
+  const orphanDddLeftOf = (telCol) => {
+    const left = relevant[relevant.indexOf(telCol) - 1];
+    const n = left === undefined ? null : trailingNumber(left);
+    return n !== null && !telSuffixes.has(n) && dddBySuffix.get(n) === left ? n : null;
+  };
+
   const pairs = [];
   let unpaired = 0;
   for (const telCol of telCols) {
@@ -196,9 +206,13 @@ function pairPhonesByName(relevant, isPhoneHeader) {
       continue;
     }
     const n = trailingNumber(telCol);
+    const orphan = orphanDddLeftOf(telCol);
     if (n !== null && dddBySuffix.has(n)) {
       pairs.push({ ddd: dddBySuffix.get(n), tel: telCol });
       dddBySuffix.delete(n);
+    } else if (orphan !== null) {
+      pairs.push({ ddd: dddBySuffix.get(orphan), tel: telCol });
+      dddBySuffix.delete(orphan);
     } else {
       pairs.push({ ddd: dddWithoutSuffix[unpaired] || null, tel: telCol });
       if (dddWithoutSuffix[unpaired]) unpaired++;
