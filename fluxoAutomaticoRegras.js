@@ -14,7 +14,17 @@ const MOTIVOS = {
   REPETIDO: 'Envio automático pausado: mailing repetido (mesmo nome e mesma quantidade de contatos)',
   SEM_INICIO:
     'Fluxo automático estava ligado sem data de início — corrigido agora. Mailings do CRM recebidos antes disso não foram enviados sozinhos: confira e envie manualmente',
+  INATIVO: 'Envio automático parado: cliente inativo',
 };
+
+/**
+ * Cliente inativo não usa o sistema por nenhum caminho (Henrique,
+ * 2026-11-09, caso NOW CRED). Perfil não encontrado segue o fluxo normal,
+ * que já para por falta de destino.
+ */
+function clienteAtivo(perfil) {
+  return perfil?.active !== false;
+}
 
 // Só a Synq: a Dazsoft saiu do automático por definição do Henrique
 // (Venditore, 2026-10-07), como a Argus já tinha saído.
@@ -185,6 +195,7 @@ function aoReprocessar(ticket) {
 module.exports = {
   aoReprocessar,
   MOTIVOS,
+  clienteAtivo,
   resolverDestino,
   agressividadeDoCrm,
   ehRepetido,

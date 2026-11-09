@@ -933,3 +933,46 @@ test('AUTO-32: ticket do CRM de cliente com agressividade padrão agressiva é c
   assert.equal(estado.ticketsCriados.length, 1);
   assert.equal(estado.ticketsCriados[0].aggressiveness, 'agressiva');
 });
+
+// ---------------------------------------------------------------------------
+// Cliente inativo (caso NOW CRED, 2026-11-09)
+// ---------------------------------------------------------------------------
+
+const MOTIVO_INATIVO = 'Envio automático parado: cliente inativo';
+const inativo = () => perfilBase({ active: false });
+
+test('AUTO-33: mailing do CRM de cliente inativo não vira ticket', async () => {
+  const { fluxo, estado } = montar({ mailings: [mailingCrm()], perfis: [inativo()] });
+
+  await fluxo.avancar();
+
+  assert.deepEqual(estado.ticketsCriados, []);
+  assert.equal(estado.eventos.length, 0);
+});
+
+test('AUTO-33: ticket pendente de cliente inativo não vai para a higienizadora nem para o destino', async () => {
+  const { fluxo, estado, ticket } = montar({ tickets: [pendente()], perfis: [inativo()] });
+
+  await fluxo.avancar();
+
+  assert.equal(processador(estado).length, 0);
+  assert.equal(uploads(estado).length, 0);
+  assert.equal(ticket().auto_status, 'pausado');
+  assert.equal(ticket().auto_motivo, MOTIVO_INATIVO);
+  assert.equal(estado.eventos.length, 0);
+});
+
+test('AUTO-33: retorno pronto de cliente inativado no meio do caminho não é enviado', async () => {
+  const { fluxo, estado, ticket } = montar({
+    tickets: [higienizando()],
+    perfis: [inativo()],
+    arquivos: { 'c1/processed/base.csv': CSV_2_REGISTROS },
+    jobs: { t1: { status: 'concluido', erro_mensagem: null } },
+  });
+
+  await fluxo.avancar();
+
+  assert.equal(uploads(estado).length, 0);
+  assert.equal(ticket().auto_status, 'pausado');
+  assert.equal(ticket().auto_motivo, MOTIVO_INATIVO);
+});

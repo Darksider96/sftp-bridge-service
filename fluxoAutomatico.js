@@ -4,6 +4,7 @@
 
 const {
   MOTIVOS,
+  clienteAtivo,
   resolverDestino,
   agressividadeDoCrm,
   ehRepetido,
@@ -159,6 +160,12 @@ function criarFluxoAutomatico({ db, chamarFuncao, notificar, agora = () => new D
 
       const perfil = await db.perfil(ticket.client_id);
 
+      // Sem evento: foi o admin que inativou, não há o que avisar.
+      if (!clienteAtivo(perfil)) {
+        await db.reservar(ticket.id, 'pendente', 'pausado', { auto_motivo: MOTIVOS.INATIVO });
+        return;
+      }
+
       if (perfil?.optante_higienizacao === false) {
         if (await db.reservar(ticket.id, 'pendente', 'enviando')) await enviarAoDestino(ticket, perfil, false);
         return;
@@ -185,6 +192,10 @@ function criarFluxoAutomatico({ db, chamarFuncao, notificar, agora = () => new D
       if (job?.status !== 'concluido') return;
 
       const perfil = await db.perfil(ticket.client_id);
+      if (!clienteAtivo(perfil)) {
+        await db.reservar(ticket.id, 'higienizando', 'pausado', { auto_motivo: MOTIVOS.INATIVO });
+        return;
+      }
       if (deveSegurarPorAprovacao(job)) {
         if (await db.reservar(ticket.id, 'higienizando', 'pausado', { auto_motivo: MOTIVOS.APROVACAO_BAIXA })) {
           await evento('envio_automatico_pausado', ticket, perfil, { motivo: MOTIVOS.APROVACAO_BAIXA });
@@ -234,7 +245,7 @@ function criarFluxoAutomatico({ db, chamarFuncao, notificar, agora = () => new D
   }
 
   async function criarTicketsDoCrm() {
-    const perfis = await db.perfisAutomaticos();
+    const perfis = (await db.perfisAutomaticos()).filter(clienteAtivo);
     if (!perfis.length) return;
     await corrigirSemInicio(perfis);
 
