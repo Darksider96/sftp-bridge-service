@@ -9,7 +9,7 @@ const { alertaDoEventoAutomatico } = require('./alertasRegras');
 
 const BUCKET = 'mailing-files';
 const STATUS_FINAL = 'Importado/higienizado, aguardando ativação';
-const TABELAS_CRM = { finaz: 'finaz_mailings', vanguard: 'vanguard_mailings', promosys: 'promosys_mailings' };
+const TABELAS_CRM = { finaz: 'finaz_mailings', vanguard: 'vanguard_mailings', promosys: 'promosys_mailings', newselect: 'newselect_mailings' };
 const COLUNAS_TICKET =
   'id, client_id, mailing_name, original_file_url, original_file_name, processed_file_url, processed_file_name, auto_status, auto_atualizado_em';
 // '*' de propósito: uma coluna nova do perfil (ex: agressividade_padrao)

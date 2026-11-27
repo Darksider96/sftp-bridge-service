@@ -619,6 +619,23 @@ test('AUTO-02/AUTO-15: ticket do CRM de cliente não optante é criado sem agres
   assert.equal(estado.ticketsCriados[0].aggressiveness, null);
 });
 
+test('New Select: mailing recebido vira ticket automático com origem própria e não duplica na próxima varredura', async () => {
+  const mailing = mailingCrm({
+    tipo: 'newselect',
+    file_name: 'base_newselect.csv',
+    file_url: 'c1/newselect/base_newselect.csv',
+  });
+  const { fluxo, estado } = montar({ mailings: [mailing] });
+  await fluxo.avancar();
+  assert.equal(estado.ticketsCriados.length, 1);
+  assert.equal(estado.ticketsCriados[0].origem_mailing_tipo, 'newselect');
+  assert.equal(estado.ticketsCriados[0].original_file_url, mailing.file_url);
+
+  const repetido = montar({ mailings: [mailing], chavesComTicket: ['newselect:m1'] });
+  await repetido.fluxo.avancar();
+  assert.equal(repetido.estado.ticketsCriados.length, 0);
+});
+
 test('AUTO-16: mailing do CRM de cliente com o automático desligado não vira ticket', async () => {
   const { fluxo, estado } = montar({
     mailings: [mailingCrm()],
